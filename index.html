@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RoboShop - Electronics & Robotics Parts</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #f97316; /* Orange-500 */
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        
+        .fade-in { animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 flex flex-col min-h-screen">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2"></div>
+
+    <!-- Navigation -->
+    <nav class="bg-white sticky top-0 z-40 shadow-sm border-b border-slate-200">
+        <!-- Top Bar -->
+        <div class="bg-slate-900 text-slate-300 text-xs py-1 px-4 text-center hidden sm:block">
+            Free Shipping on Orders over ₹999 | Fast Delivery Across India
+        </div>
+
+        <!-- Main Nav -->
+        <div class="container mx-auto px-4 py-3">
+            <div class="flex items-center justify-between gap-4">
+                <!-- Logo -->
+                <a href="#" onclick="app.router('home')" class="flex items-center gap-2 group">
+                    <div class="w-10 h-10 bg-orange-500 rounded-lg flex items-center justify-center text-white text-xl font-bold shadow-lg group-hover:bg-orange-600 transition">
+                        <i class="fa-solid fa-microchip"></i>
+                    </div>
+                    <div class="flex flex-col">
+                        <span class="text-xl font-bold tracking-tight text-slate-900 leading-none">RoboShop</span>
+                        <span class="text-[10px] text-slate-500 font-medium tracking-wider uppercase">Make. Build. Create.</span>
+                    </div>
+                </a>
+
+                <!-- Search Bar (Desktop) -->
+                <div class="flex-1 max-w-xl hidden md:block relative">
+                    <input type="text" id="desktop-search" placeholder="Search for motors, sensors, boards..." 
+                        class="w-full bg-slate-100 border-none rounded-full py-2.5 pl-10 pr-4 text-sm focus:ring-2 focus:ring-orange-500 focus:bg-white transition-all outline-none">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3 text-slate-400"></i>
+                </div>
+
+                <!-- Icons -->
+                <div class="flex items-center gap-4">
+                    <!-- User Auth Status -->
+                    <div id="auth-status" class="hidden md:flex items-center gap-2 text-sm font-medium text-slate-600">
+                        <i class="fa-solid fa-circle-notch fa-spin"></i>
+                    </div>
+
+                    <button onclick="app.router('cart')" class="relative p-2 hover:bg-slate-100 rounded-full transition">
+                        <i class="fa-solid fa-cart-shopping text-xl text-slate-700"></i>
+                        <span id="cart-count" class="absolute top-0 right-0 bg-orange-500 text-white text-[10px] font-bold h-5 w-5 flex items-center justify-center rounded-full border-2 border-white transform scale-0 transition-transform duration-200">0</span>
+                    </button>
+                    
+                    <button class="md:hidden p-2 text-slate-700" onclick="document.getElementById('mobile-menu').classList.toggle('hidden')">
+                        <i class="fa-solid fa-bars text-xl"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Mobile Search -->
+            <div class="mt-3 md:hidden relative">
+                <input type="text" id="mobile-search" placeholder="Search components..." 
+                    class="w-full bg-slate-100 border-none rounded-lg py-2 pl-9 pr-3 text-sm focus:ring-2 focus:ring-orange-500 outline-none">
+                <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-400"></i>
+            </div>
+        </div>
+
+        <!-- Categories Bar -->
+        <div class="bg-slate-50 border-t border-slate-200 overflow-x-auto">
+            <div class="container mx-auto px-4">
+                <div class="flex whitespace-nowrap gap-6 text-sm font-medium text-slate-600 py-2.5" id="category-nav">
+                    <button onclick="app.filterCategory('all')" class="hover:text-orange-600 transition text-orange-600">All Products</button>
+                    <button onclick="app.filterCategory('Boards')" class="hover:text-orange-600 transition">Dev Boards</button>
+                    <button onclick="app.filterCategory('Sensors')" class="hover:text-orange-600 transition">Sensors</button>
+                    <button onclick="app.filterCategory('Motors')" class="hover:text-orange-600 transition">Motors & Drivers</button>
+                    <button onclick="app.filterCategory('Power')" class="hover:text-orange-600 transition">Batteries & Power</button>
+                    <button onclick="app.filterCategory('Tools')" class="hover:text-orange-600 transition">Tools & Kits</button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Mobile Menu Dropdown -->
+    <div id="mobile-menu" class="hidden bg-white border-b border-slate-200 p-4 md:hidden absolute w-full z-30 shadow-lg top-[130px]">
+        <div class="flex flex-col gap-3 text-sm font-medium text-slate-700">
+            <a href="#" onclick="app.router('home'); document.getElementById('mobile-menu').classList.add('hidden')" class="py-2 border-b border-slate-100">Home</a>
+            <a href="#" onclick="app.router('cart'); document.getElementById('mobile-menu').classList.add('hidden')" class="py-2 border-b border-slate-100">My Cart</a>
+            <a href="#" class="py-2 text-slate-400">Orders (Login Required)</a>
+        </div>
+    </div>
+
+    <!-- Main Content Area -->
+    <main id="app-content" class="flex-grow container mx-auto px-4 py-6 fade-in">
+        <!-- Content injected via JS -->
+        <div class="flex justify-center items-center h-64">
+            <div class="loader"></div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-slate-900 text-slate-400 py-10 text-sm mt-auto">
+        <div class="container mx-auto px-4 grid grid-cols-1 md:grid-cols-4 gap-8">
+            <div>
+                <div class="flex items-center gap-2 mb-4">
+                    <div class="w-8 h-8 bg-orange-500 rounded flex items-center justify-center text-white font-bold">
+                        <i class="fa-solid fa-microchip"></i>
+                    </div>
+                    <span class="text-lg font-bold text-white">RoboShop</span>
+                </div>
+                <p>Your one-stop shop for robotics, electronics, and DIY prototyping parts in India.</p>
+            </div>
+            <div>
+                <h3 class="text-white font-bold mb-3 uppercase tracking-wider text-xs">Shop</h3>
+                <ul class="space-y-2">
+                    <li><a href="#" class="hover:text-white transition">New Arrivals</a></li>
+                    <li><a href="#" class="hover:text-white transition">Development Boards</a></li>
+                    <li><a href="#" class="hover:text-white transition">Sensors & Modules</a></li>
+                    <li><a href="#" class="hover:text-white transition">3D Printing</a></li>
+                </ul>
+            </div>
+            <div>
+                <h3 class="text-white font-bold mb-3 uppercase tracking-wider text-xs">Support</h3>
+                <ul class="space-y-2">
+                    <li><a href="#" class="hover:text-white transition">Track Order</a></li>
+                    <li><a href="#" class="hover:text-white transition">Shipping Policy</a></li>
+                    <li><a href="#" class="hover:text-white transition">Bulk Orders</a></li>
+                    <li><a href="#" class="hover:text-white transition">Contact Us</a></li>
+                </ul>
+            </div>
+            <div>
+                <h3 class="text-white font-bold mb-3 uppercase tracking-wider text-xs">Stay Connected</h3>
+                <div class="flex gap-4 text-lg">
+                    <a href="#" class="hover:text-white transition"><i class="fa-brands fa-facebook"></i></a>
+                    <a href="#" class="hover:text-white transition"><i class="fa-brands fa-twitter"></i></a>
+                    <a href="#" class="hover:text-white transition"><i class="fa-brands fa-instagram"></i></a>
+                    <a href="#" class="hover:text-white transition"><i class="fa-brands fa-youtube"></i></a>
+                </div>
+                <div class="mt-4">
+                    <input type="email" placeholder="Enter email for updates" class="w-full bg-slate-800 border-none rounded py-2 px-3 text-sm focus:ring-1 focus:ring-orange-500 outline-none">
+                </div>
+            </div>
+        </div>
+        <div class="container mx-auto px-4 mt-8 pt-8 border-t border-slate-800 text-center text-xs">
+            &copy; 2024 RoboShop Inc. All rights reserved. Clone for educational purposes.
+        </div>
+    </footer>
+
+    <!-- Firebase Scripts -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, doc, getDocs, getDoc, setDoc, updateDoc, onSnapshot, increment, writeBatch } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // --- Configuration & Init ---
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app';
+        
+        // --- State Management ---
+        const state = {
+            user: null,
+            products: [],
+            cart: {}, // Format: { productId: { quantity, productData } }
+            view: 'home',
+            categoryFilter: 'all',
+            searchQuery: ''
+        };
+
+        // --- Database Seeding (If empty) ---
+        const seedProducts = [
+            { id: 'dev-001', name: 'Arduino Uno R3 (Clone)', category: 'Boards', price: 450, rating: 4.8, image: 'https://images.unsplash.com/photo-1553406830-ef2513450d76?w=500&q=80', stock: 50 },
+            { id: 'dev-002', name: 'Raspberry Pi 4 Model B - 4GB', category: 'Boards', price: 5499, rating: 5.0, image: 'https://images.unsplash.com/photo-1629815049386-77864ee05ce6?w=500&q=80', stock: 20 },
+            { id: 'dev-003', name: 'ESP32 WiFi + BT Module', category: 'Boards', price: 380, rating: 4.6, image: 'https://images.unsplash.com/photo-1555617981-d4cb1d24467d?w=500&q=80', stock: 100 },
+            { id: 'sen-001', name: 'Ultrasonic Sensor HC-SR04', category: 'Sensors', price: 65, rating: 4.2, image: 'https://images.unsplash.com/photo-1581092160562-40aa08e78837?w=500&q=80', stock: 200 },
+            { id: 'sen-002', name: 'DHT11 Temp & Humidity', category: 'Sensors', price: 80, rating: 4.0, image: 'https://plus.unsplash.com/premium_photo-1675802534568-d79040d7c541?w=500&q=80', stock: 150 },
+            { id: 'mot-001', name: 'SG90 Micro Servo Motor', category: 'Motors', price: 90, rating: 4.7, image: 'https://images.unsplash.com/photo-1517055729445-37651a141595?w=500&q=80', stock: 300 },
+            { id: 'mot-002', name: 'L298N Motor Driver Module', category: 'Motors', price: 140, rating: 4.4, image: 'https://images.unsplash.com/photo-1596489390231-152e800c149d?w=500&q=80', stock: 80 },
+            { id: 'pow-001', name: '18650 Li-ion Battery 2500mAh', category: 'Power', price: 120, rating: 4.5, image: 'https://images.unsplash.com/photo-1623945239129-2b022227d86f?w=500&q=80', stock: 500 },
+            { id: 'tool-001', name: 'Soldering Iron Kit 60W', category: 'Tools', price: 499, rating: 4.3, image: 'https://images.unsplash.com/photo-1580911765879-1f4866b1a37c?w=500&q=80', stock: 40 },
+            { id: 'tool-002', name: 'Jumper Wires (M-M) 65pcs', category: 'Tools', price: 150, rating: 4.1, image: 'https://images.unsplash.com/photo-1558346490-a72e53ae2d4f?w=500&q=80', stock: 1000 }
+        ];
+
+        async function initData() {
+            if (!state.user) return;
+            
+            // 1. Fetch Products
+            const productsRef = collection(db, 'artifacts', appId, 'public', 'data', 'products');
+            const snapshot = await getDocs(productsRef);
+            
+            if (snapshot.empty) {
+                console.log("Seeding Database...");
+                // Seed database if empty
+                const batch = writeBatch(db);
+                seedProducts.forEach(prod => {
+                    const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'products', prod.id);
+                    batch.set(docRef, prod);
+                });
+                await batch.commit();
+                state.products = seedProducts;
+            } else {
+                state.products = snapshot.docs.map(d => d.data());
+            }
+
+            // 2. Listen to User Cart
+            const cartRef = collection(db, 'artifacts', appId, 'users', state.user.uid, 'cart');
+            onSnapshot(cartRef, (snap) => {
+                const newCart = {};
+                snap.forEach(doc => {
+                    newCart[doc.id] = doc.data();
+                });
+                state.cart = newCart;
+                updateCartUI();
+            }, (error) => {
+                console.error("Cart listener error:", error);
+            });
+
+            render();
+        }
+
+        // --- Auth Logic ---
+        const initAuth = async () => {
+            try {
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+            } catch (err) {
+                console.error("Auth failed:", err);
+                showToast("Authentication Error", "error");
+            }
+        };
+
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                state.user = user;
+                document.getElementById('auth-status').innerHTML = `<span class="text-xs">Hello, Maker</span>`;
+                initData();
+            } else {
+                state.user = null;
+                document.getElementById('auth-status').innerHTML = 'Guest';
+            }
+        });
+
+        // --- Core Functions ---
+
+        window.app = {
+            router: (viewName) => {
+                state.view = viewName;
+                window.scrollTo(0,0);
+                render();
+            },
+            
+            filterCategory: (category) => {
+                state.categoryFilter = category;
+                state.view = 'home';
+                
+                // Update active state in nav
+                const buttons = document.querySelectorAll('#category-nav button');
+                buttons.forEach(btn => {
+                    if (btn.textContent.includes(category === 'all' ? 'All' : category)) {
+                        btn.classList.add('text-orange-600');
+                    } else {
+                        btn.classList.remove('text-orange-600');
+                    }
+                });
+                render();
+            },
+
+            addToCart: async (productId) => {
+                if (!state.user) return showToast("Please wait for login...", "error");
+                
+                const product = state.products.find(p => p.id === productId);
+                const cartRef = doc(db, 'artifacts', appId, 'users', state.user.uid, 'cart', productId);
+                
+                try {
+                    const existingItem = state.cart[productId];
+                    const newQty = existingItem ? existingItem.quantity + 1 : 1;
+                    
+                    await setDoc(cartRef, {
+                        productId: product.id,
+                        name: product.name,
+                        price: product.price,
+                        image: product.image,
+                        quantity: newQty
+                    });
+                    
+                    showToast(`Added ${product.name} to cart!`);
+                } catch (err) {
+                    console.error(err);
+                    showToast("Failed to update cart", "error");
+                }
+            },
+
+            removeFromCart: async (productId) => {
+                const cartRef = doc(db, 'artifacts', appId, 'users', state.user.uid, 'cart', productId);
+                try {
+                    await setDoc(cartRef, { quantity: 0 }, { merge: true }); // Logic to delete handled by setting qty 0 or actually deleting doc
+                    // Actually let's delete properly
+                    const { deleteDoc } = await import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js");
+                    await deleteDoc(cartRef);
+                    showToast("Item removed");
+                } catch(err) {
+                    console.error(err);
+                }
+            },
+
+            updateQuantity: async (productId, change) => {
+                const item = state.cart[productId];
+                if (!item) return;
+                
+                const newQty = item.quantity + change;
+                if (newQty <= 0) {
+                    app.removeFromCart(productId);
+                    return;
+                }
+
+                const cartRef = doc(db, 'artifacts', appId, 'users', state.user.uid, 'cart', productId);
+                await updateDoc(cartRef, { quantity: newQty });
+            },
+            
+            checkout: () => {
+                showToast("Proceeding to Payment Gateway...", "success");
+                setTimeout(() => {
+                    showToast("Order Placed Successfully! (Simulation)", "success");
+                    // Clear cart
+                    const batch = writeBatch(db);
+                    Object.keys(state.cart).forEach(pid => {
+                        const ref = doc(db, 'artifacts', appId, 'users', state.user.uid, 'cart', pid);
+                        batch.delete(ref);
+                    });
+                    batch.commit();
+                    app.router('home');
+                }, 2000);
+            }
+        };
+
+        // --- Render Logic ---
+
+        function updateCartUI() {
+            const count = Object.values(state.cart).reduce((acc, item) => acc + item.quantity, 0);
+            const badge = document.getElementById('cart-count');
+            badge.textContent = count;
+            if (count > 0) {
+                badge.classList.remove('scale-0');
+                badge.classList.add('scale-100');
+            } else {
+                badge.classList.remove('scale-100');
+                badge.classList.add('scale-0');
+            }
+            
+            // Re-render cart view if open
+            if (state.view === 'cart') renderCart();
+        }
+
+        function render() {
+            const main = document.getElementById('app-content');
+            
+            if (state.view === 'home') {
+                renderHome(main);
+            } else if (state.view === 'cart') {
+                renderCartView(main);
+            }
+        }
+
+        function renderHome(container) {
+            // Filter products
+            let filtered = state.products;
+            if (state.categoryFilter !== 'all') {
+                filtered = filtered.filter(p => p.category === state.categoryFilter);
+            }
+            if (state.searchQuery) {
+                const q = state.searchQuery.toLowerCase();
+                filtered = filtered.filter(p => p.name.toLowerCase().includes(q) || p.category.toLowerCase().includes(q));
+            }
+
+            // Hero Section (Only show on 'all' category and no search)
+            let heroHTML = '';
+            if (state.categoryFilter === 'all' && !state.searchQuery) {
+                heroHTML = `
+                <div class="mb-8 rounded-2xl overflow-hidden shadow-xl bg-gradient-to-r from-slate-900 to-slate-800 text-white relative">
+                    <div class="absolute inset-0 opacity-20 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')]"></div>
+                    <div class="relative z-10 p-8 md:p-12 flex flex-col md:flex-row items-center">
+                        <div class="md:w-1/2 space-y-4">
+                            <span class="bg-orange-500 text-xs font-bold px-2 py-1 rounded text-white uppercase tracking-wider">Sale Is Live</span>
+                            <h1 class="text-3xl md:text-5xl font-bold leading-tight">Build Your Next<br> <span class="text-orange-400">Dream Robot</span></h1>
+                            <p class="text-slate-300 max-w-md">Get premium Arduino kits, Raspberry Pi boards, and high-torque motors at unbeatable prices.</p>
+                            <button onclick="app.filterCategory('Boards')" class="mt-4 bg-white text-slate-900 font-bold py-3 px-6 rounded-lg hover:bg-orange-50 transition shadow-lg transform hover:-translate-y-1">Shop Development Boards</button>
+                        </div>
+                        <div class="md:w-1/2 mt-8 md:mt-0 flex justify-center">
+                            <img src="https://images.unsplash.com/photo-1553406830-ef2513450d76?w=600&q=80" class="rounded-lg shadow-2xl rotate-3 transform hover:rotate-0 transition duration-500 border-4 border-slate-700/50" alt="Arduino">
+                        </div>
+                    </div>
+                </div>
+                `;
+            }
+
+            // Product Grid
+            const productsHTML = filtered.map(product => `
+                <div class="bg-white rounded-xl border border-slate-200 hover:shadow-lg transition-all duration-300 group flex flex-col overflow-hidden">
+                    <div class="relative h-48 overflow-hidden bg-slate-100">
+                        <img src="${product.image}" alt="${product.name}" class="w-full h-full object-cover group-hover:scale-110 transition duration-500" onerror="this.src='https://via.placeholder.com/300?text=No+Image'">
+                        <div class="absolute top-2 right-2 bg-white px-2 py-1 rounded-md text-xs font-bold text-slate-700 shadow-sm flex items-center gap-1">
+                            <i class="fa-solid fa-star text-yellow-400"></i> ${product.rating}
+                        </div>
+                    </div>
+                    <div class="p-4 flex flex-col flex-grow">
+                        <div class="text-xs text-orange-600 font-semibold uppercase tracking-wide mb-1">${product.category}</div>
+                        <h3 class="font-bold text-slate-800 text-lg leading-tight mb-2 line-clamp-2" title="${product.name}">${product.name}</h3>
+                        
+                        <div class="mt-auto flex items-center justify-between pt-4 border-t border-slate-50">
+                            <div class="flex flex-col">
+                                <span class="text-xs text-slate-400 line-through">₹${Math.round(product.price * 1.2)}</span>
+                                <span class="text-xl font-bold text-slate-900">₹${product.price}</span>
+                            </div>
+                            <button onclick="app.addToCart('${product.id}')" class="bg-orange-500 hover:bg-orange-600 text-white w-10 h-10 rounded-full flex items-center justify-center transition shadow-md group-active:scale-95">
+                                <i class="fa-solid fa-plus"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+
+            container.innerHTML = `
+                ${heroHTML}
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="text-2xl font-bold text-slate-800">
+                        ${state.categoryFilter === 'all' ? (state.searchQuery ? 'Search Results' : 'Featured Products') : state.categoryFilter}
+                    </h2>
+                    <span class="text-sm text-slate-500">${filtered.length} products found</span>
+                </div>
+                ${filtered.length > 0 
+                    ? `<div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">${productsHTML}</div>` 
+                    : `<div class="text-center py-20 text-slate-500"><i class="fa-solid fa-box-open text-4xl mb-3"></i><p>No products found.</p></div>`
+                }
+            `;
+        }
+
+        function renderCartView(container) {
+            const cartItems = Object.values(state.cart);
+            const subtotal = cartItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+            const shipping = subtotal > 999 ? 0 : 99;
+            const total = subtotal + shipping;
+
+            if (cartItems.length === 0) {
+                container.innerHTML = `
+                    <div class="max-w-2xl mx-auto text-center py-20">
+                        <div class="w-24 h-24 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-6 text-slate-400 text-4xl">
+                            <i class="fa-solid fa-cart-shopping"></i>
+                        </div>
+                        <h2 class="text-2xl font-bold text-slate-800 mb-2">Your cart is empty</h2>
+                        <p class="text-slate-500 mb-8">Looks like you haven't added any robotics parts yet.</p>
+                        <button onclick="app.router('home')" class="bg-orange-500 text-white font-bold py-3 px-8 rounded-lg hover:bg-orange-600 transition shadow-lg">Start Shopping</button>
+                    </div>
+                `;
+                return;
+            }
+
+            const itemsHTML = cartItems.map(item => `
+                <div class="flex flex-col sm:flex-row items-center gap-4 p-4 border-b border-slate-100 last:border-0 bg-white rounded-lg mb-2 shadow-sm">
+                    <img src="${item.image}" class="w-20 h-20 object-cover rounded bg-slate-100" onerror="this.src='https://via.placeholder.com/100'">
+                    <div class="flex-1 text-center sm:text-left">
+                        <h4 class="font-bold text-slate-800">${item.name}</h4>
+                        <p class="text-sm text-slate-500">Unit Price: ₹${item.price}</p>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <button onclick="app.updateQuantity('${item.productId}', -1)" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 transition"><i class="fa-solid fa-minus"></i></button>
+                        <span class="font-bold w-6 text-center">${item.quantity}</span>
+                        <button onclick="app.updateQuantity('${item.productId}', 1)" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 transition"><i class="fa-solid fa-plus"></i></button>
+                    </div>
+                    <div class="text-right min-w-[80px]">
+                        <div class="font-bold text-slate-900">₹${item.price * item.quantity}</div>
+                        <button onclick="app.removeFromCart('${item.productId}')" class="text-xs text-red-500 hover:underline mt-1">Remove</button>
+                    </div>
+                </div>
+            `).join('');
+
+            container.innerHTML = `
+                <div class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <div class="lg:col-span-2">
+                        <h2 class="text-2xl font-bold text-slate-800 mb-6 flex items-center gap-2">
+                            <i class="fa-solid fa-bag-shopping text-orange-500"></i> Shopping Cart (${cartItems.length})
+                        </h2>
+                        <div class="space-y-4">
+                            ${itemsHTML}
+                        </div>
+                    </div>
+                    
+                    <div class="lg:col-span-1">
+                        <div class="bg-white p-6 rounded-xl shadow-lg border border-slate-200 sticky top-24">
+                            <h3 class="font-bold text-lg text-slate-800 mb-4 border-b pb-4">Order Summary</h3>
+                            <div class="space-y-3 text-sm text-slate-600 mb-6">
+                                <div class="flex justify-between">
+                                    <span>Subtotal</span>
+                                    <span>₹${subtotal}</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span>Shipping</span>
+                                    <span class="${shipping === 0 ? 'text-green-600 font-bold' : ''}">${shipping === 0 ? 'FREE' : '₹' + shipping}</span>
+                                </div>
+                                <div class="flex justify-between pt-3 border-t font-bold text-slate-900 text-lg">
+                                    <span>Total</span>
+                                    <span>₹${total}</span>
+                                </div>
+                            </div>
+                            <button onclick="app.checkout()" class="w-full bg-slate-900 text-white font-bold py-4 rounded-lg hover:bg-slate-800 transition shadow-lg flex items-center justify-center gap-2">
+                                Checkout Securely <i class="fa-solid fa-lock text-sm text-slate-400"></i>
+                            </button>
+                            <p class="text-xs text-center text-slate-400 mt-4"><i class="fa-solid fa-shield-halved"></i> Secure 256-bit SSL Encrypted Payment</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // --- Utilities ---
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const bgClass = type === 'success' ? 'bg-slate-800' : 'bg-red-500';
+            const icon = type === 'success' ? '<i class="fa-solid fa-check-circle text-green-400"></i>' : '<i class="fa-solid fa-circle-exclamation text-white"></i>';
+            
+            toast.className = `${bgClass} text-white px-4 py-3 rounded-lg shadow-xl flex items-center gap-3 transform translate-y-10 opacity-0 transition-all duration-300 min-w-[250px]`;
+            toast.innerHTML = `
+                ${icon}
+                <span class="font-medium text-sm">${message}</span>
+            `;
+            
+            container.appendChild(toast);
+            
+            // Animation
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-10', 'opacity-0');
+            });
+            
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-x-full');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // --- Search Listeners ---
+        const handleSearch = (e) => {
+            state.searchQuery = e.target.value;
+            if (state.view !== 'home') state.view = 'home';
+            render();
+        };
+
+        document.getElementById('desktop-search').addEventListener('input', handleSearch);
+        document.getElementById('mobile-search').addEventListener('input', handleSearch);
+
+        // Start App
+        initAuth();
+
+    </script>
+</body>
+</html>
